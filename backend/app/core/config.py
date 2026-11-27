@@ -66,6 +66,8 @@ class Settings:
         os.getenv("CHROMA_PERSIST_DIRECTORY", str(DATA_DIR / "chroma_db"))
     )
     LOCAL_MODEL_DIR: Path = LOCAL_MODEL_DIR
+    # Embedding backend: "auto" (uses sentence_transformers if installed else onnx), "onnx" (low RAM, Render Free), or "sentence_transformers"
+    EMBEDDING_BACKEND: str = os.getenv("EMBEDDING_BACKEND", "auto").strip().lower()
     EMBEDDING_MODEL_NAME: str = os.getenv(
         "EMBEDDING_MODEL_NAME",
         str(LOCAL_MODEL_DIR) if LOCAL_MODEL_DIR.exists() else "sentence-transformers/all-MiniLM-L6-v2",

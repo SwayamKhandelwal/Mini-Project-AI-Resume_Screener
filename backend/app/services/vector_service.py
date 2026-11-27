@@ -8,22 +8,43 @@ from app.db.chroma import get_resume_collection
 logger = logging.getLogger(__name__)
 
 _model_instance = None
+_model_backend = None
 EMBEDDING_DIMENSION = 384  # Dimension for all-MiniLM-L6-v2
 
 
 def get_embedding_model():
     """
-    Lazy-loads and caches the SentenceTransformer model.
+    Lazy-loads and caches the 384-dim all-MiniLM-L6-v2 embedding model.
+    Supports:
+      - 'onnx': Lightweight ONNXMiniLM_L6_V2 (no PyTorch; fits in 512 MB RAM on Render Free Tier)
+      - 'sentence_transformers': PyTorch SentenceTransformer
+      - 'auto': Uses SentenceTransformer if installed, otherwise falls back to ONNXMiniLM_L6_V2
     """
-    global _model_instance
+    global _model_instance, _model_backend
     if _model_instance is not None:
-        return _model_instance
+        return _model_instance, _model_backend
 
-    from sentence_transformers import SentenceTransformer
+    preferred = settings.EMBEDDING_BACKEND
 
-    logger.info(f"Loading embedding model: {settings.EMBEDDING_MODEL_NAME}")
-    _model_instance = SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
-    return _model_instance
+    if preferred in ("auto", "sentence_transformers"):
+        try:
+            from sentence_transformers import SentenceTransformer
+
+            logger.info("Loading SentenceTransformer embedding model: %s", settings.EMBEDDING_MODEL_NAME)
+            _model_instance = SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
+            _model_backend = "sentence_transformers"
+            return _model_instance, _model_backend
+        except ImportError:
+            if preferred == "sentence_transformers":
+                raise
+            logger.info("sentence-transformers not installed; falling back to lightweight ONNXMiniLM_L6_V2.")
+
+    from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+
+    logger.info("Loading lightweight ONNXMiniLM_L6_V2 embedding model (384-dim).")
+    _model_instance = ONNXMiniLM_L6_V2()
+    _model_backend = "onnx"
+    return _model_instance, _model_backend
 
 
 class VectorService:
@@ -63,7 +84,11 @@ class VectorService:
         if not norm_text:
             return [0.0] * EMBEDDING_DIMENSION
 
-        model = get_embedding_model()
+        model, backend = get_embedding_model()
+        if backend == "onnx":
+            vector = model([norm_text])[0]
+            return vector.tolist() if hasattr(vector, "tolist") else [float(x) for x in vector]
+
         vector = model.encode(norm_text, convert_to_numpy=True, show_progress_bar=False)
         return vector.tolist()
 

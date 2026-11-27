@@ -126,4 +126,4 @@ npm run build
 
 ## Production Deployment
 
-See **[DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)** for complete manual deployment instructions for the **\$0/month Free Stack** (**Vercel** + **Hugging Face Spaces Docker (16 GB RAM)** + **Neon PostgreSQL**), plus optional Render paid upgrade steps.
+See **[DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)** for complete manual deployment instructions for the **\$0/month Free Stack** (**Vercel** + **Render Free Tier via lightweight ONNX Docker** + **Neon PostgreSQL**).
