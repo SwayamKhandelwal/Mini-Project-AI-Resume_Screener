@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+uploads/
+data/local_screener.db*
+data/chroma_db/
+data/models/
+tests/

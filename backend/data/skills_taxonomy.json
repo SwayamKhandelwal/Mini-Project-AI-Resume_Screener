@@ -1,0 +1,47 @@
+{
+  "categories": {
+    "Programming Languages": [
+      "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "Go", "Rust", "Ruby", "PHP", "Swift", "Kotlin", "Scala", "R", "SQL", "Bash", "Shell"
+    ],
+    "Frameworks & Libraries": [
+      "React", "Node.js", "Express", "Next.js", "Vue.js", "Angular", "Django", "FastAPI", "Flask", "Spring Boot", "ASP.NET", "Ruby on Rails", "Tailwind CSS", "Bootstrap", "PyTorch", "TensorFlow", "Scikit-Learn", "Keras", "Pandas", "NumPy"
+    ],
+    "Cloud & DevOps": [
+      "AWS", "Azure", "Google Cloud", "GCP", "Docker", "Kubernetes", "CI/CD", "Terraform", "Jenkins", "GitHub Actions", "GitLab CI", "Ansible", "Linux", "Nginx", "Helm", "Prometheus", "Grafana"
+    ],
+    "Databases & Storage": [
+      "PostgreSQL", "MySQL", "MongoDB", "Redis", "SQLite", "Elasticsearch", "Cassandra", "DynamoDB", "Snowflake", "BigQuery", "Firebase"
+    ],
+    "AI & Data Science": [
+      "Machine Learning", "Deep Learning", "Natural Language Processing", "Computer Vision", "LLMs", "Generative AI", "RAG", "Data Analysis", "Data Visualization", "ETL", "Tableau", "Power BI"
+    ],
+    "Methodologies & Soft Skills": [
+      "Agile", "Scrum", "Git", "System Design", "Microservices", "REST API", "GraphQL", "Test-Driven Development", "Code Review", "Leadership", "Problem Solving", "Communication", "Team Collaboration"
+    ]
+  },
+  "synonyms": {
+    "reactjs": "React",
+    "react.js": "React",
+    "nodejs": "Node.js",
+    "node": "Node.js",
+    "golang": "Go",
+    "k8s": "Kubernetes",
+    "gcp": "Google Cloud",
+    "amazon web services": "AWS",
+    "microsoft azure": "Azure",
+    "postgres": "PostgreSQL",
+    "psql": "PostgreSQL",
+    "mongo": "MongoDB",
+    "ml": "Machine Learning",
+    "ai": "Artificial Intelligence",
+    "nlp": "Natural Language Processing",
+    "fast-api": "FastAPI",
+    "springboot": "Spring Boot",
+    "vue": "Vue.js",
+    "vuejs": "Vue.js",
+    "nextjs": "Next.js",
+    "ts": "TypeScript",
+    "js": "JavaScript",
+    "py": "Python"
+  }
+}
