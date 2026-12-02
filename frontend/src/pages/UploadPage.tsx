@@ -278,7 +278,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                   className="link-btn"
                   onClick={() => onNavigateToRankings(selectedJob)}
                 >
-                  Open Candidate Pipeline &rarr;
+                  View Candidate Rankings &rarr;
                 </button>
               )}
             </div>

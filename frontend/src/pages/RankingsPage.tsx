@@ -124,7 +124,7 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
     <div className="page-container">
       <div className="page-header-row">
         <div>
-          <div className="page-eyebrow">Candidate Pipeline</div>
+          <div className="page-eyebrow">Candidate Rankings</div>
           <h1 className="page-title">{selectedJob ? selectedJob.title : 'Select a Role'}</h1>
         </div>
 
@@ -251,11 +251,11 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
       {loading ? (
         <div className="loading-state">
           <div className="spinner" />
-          <p>Loading candidate pipeline...</p>
+          <p>Loading candidate rankings...</p>
         </div>
       ) : !selectedJob ? (
         <div className="empty-state">
-          <p>Select a role above to view its candidate pipeline.</p>
+          <p>Select a role above to view candidate rankings.</p>
         </div>
       ) : rankingData?.items.length === 0 ? (
         <div className="empty-state">

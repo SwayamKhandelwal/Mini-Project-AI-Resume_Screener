@@ -54,7 +54,7 @@ export const Navigation: React.FC<NavigationProps> = ({
             onClick={() => setActiveTab('rankings')}
           >
             <Users size={16} />
-            <span>Candidate Pipeline</span>
+            <span>Candidate Rankings</span>
           </button>
         </nav>
 

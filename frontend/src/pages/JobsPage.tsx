@@ -84,7 +84,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         <div>
           <h1 className="page-title">Open Roles</h1>
           <p className="page-subtitle">
-            Manage job requisitions, required skills, and incoming candidate pipelines.
+            Manage job requisitions, required skills, and candidate rankings.
           </p>
         </div>
         <div className="header-actions">
@@ -110,7 +110,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           <div className="kpi-value">{totalApplicants}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Active Pipelines</div>
+          <div className="kpi-label">Roles with Applicants</div>
           <div className="kpi-value kpi-value-accent">{activeWithApplicants}</div>
         </div>
       </div>
@@ -217,7 +217,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                       className="btn btn-sm btn-primary"
                       onClick={() => onSelectJobForRankings(job)}
                     >
-                      View Pipeline
+                      View Rankings
                     </button>
                     <button
                       className="icon-btn icon-btn-danger"
