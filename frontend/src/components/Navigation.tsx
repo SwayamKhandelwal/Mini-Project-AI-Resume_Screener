@@ -1,5 +1,5 @@
 import React from 'react';
-import { Briefcase, Upload, Users } from 'lucide-react';
+import { Briefcase, Upload, Users, Sun, Moon } from 'lucide-react';
 import { BackendHealth, Job } from '../types';
 
 export type PageTab = 'jobs' | 'upload' | 'rankings';
@@ -9,6 +9,8 @@ interface NavigationProps {
   setActiveTab: (tab: PageTab) => void;
   selectedJob?: Job | null;
   health: BackendHealth | null;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -16,18 +18,32 @@ export const Navigation: React.FC<NavigationProps> = ({
   setActiveTab,
   selectedJob,
   health,
+  theme,
+  onToggleTheme,
 }) => {
   const isHealthy = health?.status === 'healthy';
 
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
-        <div className="brand-header" onClick={() => setActiveTab('jobs')}>
-          <div className="brand-mark">HB</div>
-          <div>
-            <div className="brand-name">HireBench</div>
-            <div className="brand-sub">Recruiting Workspace</div>
+        <div className="sidebar-brand-row">
+          <div className="brand-header" onClick={() => setActiveTab('jobs')}>
+            <div className="brand-mark">HB</div>
+            <div>
+              <div className="brand-name">HireBench</div>
+              <div className="brand-sub">Recruiting Workspace</div>
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
         </div>
 
         <nav className="sidebar-nav">

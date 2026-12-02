@@ -11,6 +11,19 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<PageTab>('jobs');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [health, setHealth] = useState<BackendHealth | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('hirebench-theme');
+    return saved === 'light' ? 'light' : 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('hirebench-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   useEffect(() => {
     const fetchHealth = async () => {
@@ -45,6 +58,8 @@ export default function App() {
         setActiveTab={setActiveTab}
         selectedJob={selectedJob}
         health={health}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="app-main">

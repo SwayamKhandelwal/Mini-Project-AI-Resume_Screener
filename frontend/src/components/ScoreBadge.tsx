@@ -17,7 +17,7 @@ export const ScoreBadge: React.FC<ScoreBadgeProps> = ({
   const clamped = Math.max(0, Math.min(100, rounded));
 
   const barColor =
-    clamped >= 70 ? '#0F766E' : clamped >= 45 ? '#D97706' : '#DC2626';
+    clamped >= 70 ? 'var(--brand)' : clamped >= 45 ? '#D97706' : '#EF4444';
 
   if (showBar) {
     return (
