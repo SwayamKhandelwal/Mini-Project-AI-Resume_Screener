@@ -24,7 +24,6 @@ export default function App() {
     };
 
     fetchHealth();
-    // Periodically verify backend connection every 30 seconds
     const interval = setInterval(fetchHealth, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -40,11 +39,11 @@ export default function App() {
   };
 
   return (
-    <div className="app-root">
+    <div className="app-shell">
       <Navigation
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        selectedJobTitle={selectedJob ? selectedJob.title : null}
+        selectedJob={selectedJob}
         health={health}
       />
 

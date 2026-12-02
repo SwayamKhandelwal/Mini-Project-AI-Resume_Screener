@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Sparkles, AlertCircle } from 'lucide-react';
+import { X, Plus, AlertCircle } from 'lucide-react';
 import { createJob } from '../api/client';
 import { Job } from '../types';
 
@@ -38,11 +38,11 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Job title is required.');
+      setError('Role title is required.');
       return;
     }
     if (description.trim().length < 10) {
-      setError('Description must be at least 10 characters long.');
+      setError('Job description must be at least 10 characters long.');
       return;
     }
 
@@ -57,12 +57,11 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       });
       onJobCreated(newJob);
       onClose();
-      // Reset form
       setTitle('');
       setDescription('');
       setSkills(['Python', 'FastAPI', 'PostgreSQL']);
     } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Failed to create job.';
+      const msg = err.response?.data?.detail || err.message || 'Failed to create role.';
       setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
     } finally {
       setLoading(false);
@@ -74,30 +73,28 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title-group">
-            <div className="modal-icon">
-              <Sparkles size={18} color="#a855f7" />
-            </div>
-            <h2>Post a New Job Role</h2>
+            <h2>Create New Role</h2>
+            <p className="modal-subtitle">Define responsibilities and required skills for screening.</p>
           </div>
-          <button className="icon-close-btn" onClick={onClose} disabled={loading}>
-            <X size={20} />
+          <button className="icon-btn" onClick={onClose} disabled={loading} aria-label="Close">
+            <X size={18} />
           </button>
         </div>
 
         {error && (
-          <div className="alert alert-error">
-            <AlertCircle size={18} />
+          <div className="alert alert-error" style={{ margin: '16px 24px 0' }}>
+            <AlertCircle size={16} />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
-            <label htmlFor="job-title">Job Title *</label>
+            <label htmlFor="job-title">Role Title</label>
             <input
               id="job-title"
               type="text"
-              placeholder="e.g. Senior Backend Engineer"
+              placeholder="e.g. Senior Java Developer"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={loading}
@@ -106,11 +103,11 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label htmlFor="job-desc">Job Description *</label>
+            <label htmlFor="job-desc">Job Description</label>
             <textarea
               id="job-desc"
               rows={4}
-              placeholder="Detail the role responsibilities, team context, and expected background..."
+              placeholder="Outline core responsibilities, architecture expectations, and team stack..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={loading}
@@ -119,11 +116,11 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label>Required Technical Skills</label>
+            <label>Required Skills</label>
             <div className="skill-input-row">
               <input
                 type="text"
-                placeholder="e.g. Docker, AWS, React (Press Add)"
+                placeholder="Type a skill (e.g. Docker, AWS, React) and press Enter"
                 value={skillInput}
                 onChange={(e) => setSkillInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -140,12 +137,12 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                 onClick={handleAddSkill}
                 disabled={!skillInput.trim() || loading}
               >
-                <Plus size={16} />
-                <span>Add Skill</span>
+                <Plus size={15} />
+                <span>Add</span>
               </button>
             </div>
 
-            <div className="tag-cloud">
+            <div className="tag-cloud" style={{ marginTop: '8px' }}>
               {skills.map((skill) => (
                 <span key={skill} className="skill-tag">
                   {skill}
@@ -154,6 +151,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                     className="tag-remove-btn"
                     onClick={() => handleRemoveSkill(skill)}
                     disabled={loading}
+                    aria-label={`Remove ${skill}`}
                   >
                     ×
                   </button>
@@ -176,7 +174,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
               className="btn btn-primary"
               disabled={loading}
             >
-              {loading ? 'Creating Role...' : 'Create Job Posting'}
+              {loading ? 'Creating...' : 'Create Role'}
             </button>
           </div>
         </form>

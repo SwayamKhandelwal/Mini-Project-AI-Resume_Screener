@@ -4,52 +4,42 @@ interface ScoreBadgeProps {
   score: number;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
+  showBar?: boolean;
 }
 
-export const ScoreBadge: React.FC<ScoreBadgeProps> = ({ score, label, size = 'md' }) => {
+export const ScoreBadge: React.FC<ScoreBadgeProps> = ({
+  score,
+  label,
+  size = 'md',
+  showBar = false,
+}) => {
   const rounded = Math.round(score * 10) / 10;
+  const clamped = Math.max(0, Math.min(100, rounded));
 
-  // Determine color scheme based on match score
-  let bgClass = 'bg-slate-800 text-slate-300 border-slate-700';
-  let badgeStyle = {
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    color: '#f87171',
-    borderColor: 'rgba(239, 68, 68, 0.4)',
-  };
+  const barColor =
+    clamped >= 70 ? '#0F766E' : clamped >= 45 ? '#D97706' : '#DC2626';
 
-  if (score >= 80) {
-    badgeStyle = {
-      backgroundColor: 'rgba(34, 197, 94, 0.15)',
-      color: '#4ade80',
-      borderColor: 'rgba(34, 197, 94, 0.4)',
-    };
-  } else if (score >= 50) {
-    badgeStyle = {
-      backgroundColor: 'rgba(245, 158, 11, 0.15)',
-      color: '#fbbf24',
-      borderColor: 'rgba(245, 158, 11, 0.4)',
-    };
+  if (showBar) {
+    return (
+      <div className="score-bar-cell">
+        <span className="score-bar-value tabular">{clamped.toFixed(1)}%</span>
+        <div className="score-bar-track">
+          <div
+            className="score-bar-fill"
+            style={{ width: `${clamped}%`, backgroundColor: barColor }}
+          />
+        </div>
+      </div>
+    );
   }
 
-  const padding = size === 'sm' ? '3px 8px' : size === 'lg' ? '6px 14px' : '4px 10px';
-  const fontSize = size === 'sm' ? '12px' : size === 'lg' ? '16px' : '13px';
+  const toneClass =
+    clamped >= 70 ? 'score-high' : clamped >= 45 ? 'score-medium' : 'score-low';
 
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding,
-        fontSize,
-        fontWeight: 600,
-        borderRadius: '9999px',
-        border: '1px solid',
-        ...badgeStyle,
-      }}
-    >
-      {label && <span style={{ opacity: 0.8, fontWeight: 400 }}>{label}:</span>}
-      {rounded}%
+    <span className={`score-pill ${toneClass} score-${size} tabular`}>
+      {label && <span className="score-pill-label">{label}:</span>}
+      {clamped.toFixed(1)}%
     </span>
   );
 };

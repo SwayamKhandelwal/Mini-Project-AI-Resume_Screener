@@ -2,10 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Briefcase,
   Plus,
-  Users,
-  UploadCloud,
-  Calendar,
-  Sparkles,
   Trash2,
   AlertCircle,
   RefreshCw,
@@ -38,7 +34,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       const data = await getJobs();
       setJobs(data);
     } catch (err: any) {
-      setError(err.response?.data?.detail || err.message || 'Failed to fetch job postings.');
+      setError(err.response?.data?.detail || err.message || 'Failed to fetch open roles.');
     } finally {
       setLoading(false);
     }
@@ -55,7 +51,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   const handleDeleteJob = async (job: Job) => {
     if (
       !window.confirm(
-        `Are you sure you want to delete '${job.title}'? This will delete all candidate applications associated with this job.`
+        `Delete '${job.title}'? This will also remove all candidate applications associated with this role.`
       )
     ) {
       return;
@@ -66,169 +62,180 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       await deleteJob(job.id);
       setJobs(jobs.filter((j) => j.id !== job.id));
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to delete job.');
+      alert(err.response?.data?.detail || 'Failed to delete role.');
     } finally {
       setDeletingId(null);
     }
   };
 
-  const filteredJobs = jobs.filter((job) =>
-    job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    job.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    job.required_skills.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredJobs = jobs.filter(
+    (job) =>
+      job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.required_skills.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const totalApplicants = jobs.reduce((sum, j) => sum + (j.application_count ?? 0), 0);
+  const activeWithApplicants = jobs.filter((j) => (j.application_count ?? 0) > 0).length;
 
   return (
     <div className="page-container">
-      {/* Top Banner */}
       <div className="page-header-row">
         <div>
-          <h2 className="page-title">Job Openings & Requisitions</h2>
+          <h1 className="page-title">Open Roles</h1>
           <p className="page-subtitle">
-            Manage your open positions, inspect application counts, and screen candidates.
+            Manage job requisitions, required skills, and incoming candidate pipelines.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="header-actions">
           <button className="btn btn-secondary" onClick={fetchJobs} disabled={loading}>
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </button>
           <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-            <Plus size={18} />
-            <span>Post New Job</span>
+            <Plus size={15} />
+            <span>New Role</span>
           </button>
         </div>
       </div>
 
-      {/* Search and stats bar */}
-      <div className="filter-card">
-        <div className="search-box">
-          <Search size={18} className="search-icon" />
-          <input
-            type="text"
-            placeholder="Search roles by title, keyword, or required skill..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+      {/* KPI Summary Strip */}
+      <div className="kpi-strip">
+        <div className="kpi-card">
+          <div className="kpi-label">Open Requisitions</div>
+          <div className="kpi-value">{jobs.length}</div>
         </div>
-        <div className="stats-pill">
-          <span>Total Roles: <strong>{jobs.length}</strong></span>
+        <div className="kpi-card">
+          <div className="kpi-label">Total Applicants</div>
+          <div className="kpi-value">{totalApplicants}</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Active Pipelines</div>
+          <div className="kpi-value kpi-value-accent">{activeWithApplicants}</div>
         </div>
       </div>
 
-      {/* Error state */}
       {error && (
         <div className="alert alert-error">
-          <AlertCircle size={18} />
+          <AlertCircle size={16} />
           <span>{error}</span>
-          <button className="btn btn-sm btn-secondary" onClick={fetchJobs} style={{ marginLeft: 'auto' }}>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={fetchJobs}
+            style={{ marginLeft: 'auto' }}
+          >
             Retry
           </button>
         </div>
       )}
 
-      {/* Loading state */}
       {loading ? (
         <div className="loading-state">
           <div className="spinner" />
-          <p>Loading open job requisitions...</p>
+          <p>Loading open roles...</p>
         </div>
       ) : filteredJobs.length === 0 ? (
-        /* Empty state */
         <div className="empty-state">
           <div className="empty-icon-wrap">
-            <Briefcase size={36} color="#a855f7" />
+            <Briefcase size={20} />
           </div>
-          <h3>No Job Postings Found</h3>
+          <h3>No open roles found</h3>
           <p>
             {searchQuery
-              ? 'No jobs match your current search query. Try clearing your search.'
-              : 'Get started by creating your first job opening to screen candidates.'}
+              ? 'No roles match your current filter. Try clearing the search box.'
+              : 'Create your first role to start uploading and ranking candidate resumes.'}
           </p>
           {!searchQuery && (
             <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-              <Plus size={16} />
-              <span>Create First Job</span>
+              <Plus size={15} />
+              <span>Create First Role</span>
             </button>
           )}
         </div>
       ) : (
-        /* Jobs Grid */
-        <div className="jobs-grid">
-          {filteredJobs.map((job) => (
-            <div key={job.id} className="job-card">
-              <div className="job-card-header">
-                <div className="job-badge">
-                  <Sparkles size={14} color="#a855f7" />
-                  <span>Job ID #{job.id}</span>
-                </div>
-                <button
-                  className="icon-delete-btn"
-                  title="Delete Job"
-                  onClick={() => handleDeleteJob(job)}
-                  disabled={deletingId === job.id}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-
-              <h3 className="job-card-title">{job.title}</h3>
-              <p className="job-card-desc">
-                {job.description.length > 140
-                  ? `${job.description.slice(0, 140)}...`
-                  : job.description}
-              </p>
-
-              {/* Skills Tags */}
-              <div className="tag-cloud job-card-skills">
-                {job.required_skills.slice(0, 5).map((skill) => (
-                  <span key={skill} className="skill-tag">
-                    {skill}
-                  </span>
-                ))}
-                {job.required_skills.length > 5 && (
-                  <span className="skill-tag skill-more">
-                    +{job.required_skills.length - 5} more
-                  </span>
-                )}
-              </div>
-
-              {/* Card Meta & Actions */}
-              <div className="job-card-meta">
-                <div className="meta-item">
-                  <Calendar size={14} />
-                  <span>{new Date(job.created_at).toLocaleDateString()}</span>
-                </div>
-                <div className="meta-item app-count-item">
-                  <Users size={14} />
-                  <span>
-                    <strong>{job.application_count ?? 0}</strong> candidates applied
-                  </span>
-                </div>
-              </div>
-
-              <div className="job-card-actions">
-                <button
-                  className="btn btn-sm btn-secondary"
-                  onClick={() => onSelectJobForUpload(job)}
-                >
-                  <UploadCloud size={14} />
-                  <span>Upload Resumes</span>
-                </button>
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => onSelectJobForRankings(job)}
-                >
-                  <Users size={14} />
-                  <span>View Rankings</span>
-                </button>
-              </div>
+        <div className="surface-panel">
+          <div className="panel-toolbar">
+            <div className="search-box">
+              <Search size={15} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Filter roles by title, keyword, or skill..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
-          ))}
+            <span className="text-muted tabular" style={{ fontSize: '12px' }}>
+              Showing {filteredJobs.length} of {jobs.length} role{jobs.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="roles-list">
+            {filteredJobs.map((job) => (
+              <div key={job.id} className="role-row">
+                <div className="role-row-main">
+                  <div className="role-title-line">
+                    <span className="role-title">{job.title}</span>
+                    <span className="role-date">
+                      · Posted{' '}
+                      {new Date(job.created_at).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                  <p className="role-desc">{job.description}</p>
+                  <div className="tag-cloud role-skills">
+                    {job.required_skills.slice(0, 5).map((skill) => (
+                      <span key={skill} className="skill-tag">
+                        {skill}
+                      </span>
+                    ))}
+                    {job.required_skills.length > 5 && (
+                      <span className="skill-tag skill-more">
+                        +{job.required_skills.length - 5} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="role-row-right">
+                  <div className="role-stat">
+                    <div className="role-stat-num">{job.application_count ?? 0}</div>
+                    <div className="role-stat-label">
+                      {(job.application_count ?? 0) === 1 ? 'applicant' : 'applicants'}
+                    </div>
+                  </div>
+
+                  <div className="role-actions">
+                    <button
+                      className="btn btn-sm btn-secondary"
+                      onClick={() => onSelectJobForUpload(job)}
+                    >
+                      Upload PDFs
+                    </button>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => onSelectJobForRankings(job)}
+                    >
+                      View Pipeline
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-danger"
+                      title="Delete role"
+                      onClick={() => handleDeleteJob(job)}
+                      disabled={deletingId === job.id}
+                      aria-label={`Delete ${job.title}`}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Modal */}
       <CreateJobModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

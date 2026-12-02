@@ -1,15 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  UploadCloud,
+  Upload,
   FileText,
-  CheckCircle2,
-  XCircle,
   AlertCircle,
-  Users,
-  Briefcase,
   Trash2,
-  ArrowRight,
-  ShieldAlert,
 } from 'lucide-react';
 import { getJobs, uploadResumes } from '../api/client';
 import { Job, ResumeUploadBatchResponse } from '../types';
@@ -45,8 +39,8 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         if (!selectedJob && data.length > 0) {
           onSelectJob(data[0]);
         }
-      } catch (err: any) {
-        setError('Failed to load job listings. Please check backend connection.');
+      } catch {
+        setError('Failed to load open roles. Please verify the backend connection.');
       } finally {
         setLoadingJobs(false);
       }
@@ -55,47 +49,53 @@ export const UploadPage: React.FC<UploadPageProps> = ({
     fetchJobs();
   }, []);
 
+  const addIncomingFiles = (incoming: File[]) => {
+    setSelectedFiles((prev) => {
+      const existingNames = new Set(prev.map((f) => `${f.name}-${f.size}`));
+      const unique = incoming.filter((f) => !existingNames.has(`${f.name}-${f.size}`));
+      return [...prev, ...unique];
+    });
+    setUploadResults(null);
+    setError(null);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const incoming = Array.from(e.target.files);
-      // Filter for PDF only
-      const validPdfs = incoming.filter((f) => f.name.toLowerCase().endsWith('.pdf'));
-      if (validPdfs.length < incoming.length) {
-        alert('Only PDF documents (.pdf) are supported in this phase.');
-      }
-      setSelectedFiles((prev) => [...prev, ...validPdfs]);
-      setUploadResults(null);
+      addIncomingFiles(Array.from(e.target.files));
+      e.target.value = '';
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      addIncomingFiles(Array.from(e.dataTransfer.files));
     }
   };
 
   const handleRemoveFile = (index: number) => {
-    setSelectedFiles(selectedFiles.filter((_, i) => i !== index));
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleClearAll = () => {
     setSelectedFiles([]);
     setUploadResults(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    setError(null);
   };
 
-  // Check if any file exceeds maximum size limit
   const oversizedFiles = selectedFiles.filter((f) => f.size > MAX_FILE_SIZE_BYTES);
 
   const handleUpload = async () => {
     if (!selectedJob) {
-      setError('Please select a target job opening before uploading resumes.');
+      setError('Select a target role before uploading resumes.');
       return;
     }
-
     if (selectedFiles.length === 0) {
-      setError('Please choose at least one PDF resume file to upload.');
+      setError('Select at least one PDF file to upload.');
       return;
     }
-
     if (oversizedFiles.length > 0) {
-      setError(`Some files exceed the maximum allowed size of ${MAX_FILE_SIZE_MB}MB. Please remove them.`);
+      setError(`Remove files larger than ${MAX_FILE_SIZE_MB} MB before uploading.`);
       return;
     }
 
@@ -104,79 +104,81 @@ export const UploadPage: React.FC<UploadPageProps> = ({
     setUploadResults(null);
 
     try {
-      const result = await uploadResumes(selectedJob.id, selectedFiles);
-      setUploadResults(result);
-      setSelectedFiles([]);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+      const res = await uploadResumes(selectedJob.id, selectedFiles);
+      setUploadResults(res);
+      if (res.successful_count > 0) {
+        setSelectedFiles([]);
       }
     } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Error occurred during resume upload.';
-      setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      setError(
+        err.response?.data?.detail ||
+          err.message ||
+          'An unexpected error occurred while uploading resumes.'
+      );
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container page-container-narrow">
       <div className="page-header-row">
         <div>
-          <h2 className="page-title">Batch Resume Upload & Ingestion</h2>
+          <h1 className="page-title">Resume Intake</h1>
           <p className="page-subtitle">
-            Upload multiple PDF candidate resumes. The backend extracts text using PyMuPDF, normalizes skills, and indexes semantic vectors.
+            Batch-upload candidate PDFs to parse text, extract skills, and index them against a role.
           </p>
         </div>
       </div>
 
       {error && (
         <div className="alert alert-error">
-          <AlertCircle size={18} />
+          <AlertCircle size={16} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Target Job Selection */}
-      <div className="filter-card upload-job-selector-card">
-        <div className="job-selector-header">
-          <Briefcase size={20} color="#a855f7" />
-          <div>
-            <strong>Target Job Requisition:</strong>
-            <p className="text-muted" style={{ fontSize: '13px' }}>
-              Resumes uploaded here will be screened and ranked against this role's requirements.
-            </p>
+      <div className="upload-card">
+        <div className="upload-role-row">
+          <div style={{ flex: 1, minWidth: '240px' }}>
+            <label className="upload-field-label">Target Requisition</label>
+            {loadingJobs ? (
+              <div className="text-muted" style={{ fontSize: '13px' }}>
+                Loading roles...
+              </div>
+            ) : jobs.length === 0 ? (
+              <div className="alert alert-warning">
+                <span>No open roles found. Create a role from Open Roles first.</span>
+              </div>
+            ) : (
+              <select
+                className="styled-select"
+                style={{ width: '100%' }}
+                value={selectedJob?.id || ''}
+                onChange={(e) => {
+                  const j = jobs.find((item) => item.id === Number(e.target.value));
+                  if (j) onSelectJob(j);
+                }}
+              >
+                {jobs.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.title} ({j.required_skills.length} required skills)
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="text-muted" style={{ fontSize: '12px' }}>
+            Accepted: <span className="mono" style={{ color: 'var(--ink)' }}>.pdf</span> · Max{' '}
+            {MAX_FILE_SIZE_MB} MB per file
           </div>
         </div>
 
-        {loadingJobs ? (
-          <div className="text-muted">Loading available jobs...</div>
-        ) : jobs.length === 0 ? (
-          <div className="alert alert-warning" style={{ margin: 0 }}>
-            <span>No jobs created yet. Please create a job from the Jobs Dashboard first.</span>
-          </div>
-        ) : (
-          <select
-            className="styled-select"
-            value={selectedJob?.id || ''}
-            onChange={(e) => {
-              const j = jobs.find((item) => item.id === Number(e.target.value));
-              if (j) onSelectJob(j);
-            }}
-          >
-            {jobs.map((j) => (
-              <option key={j.id} value={j.id}>
-                {j.title} (ID #{j.id}) — {j.required_skills.join(', ')}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {/* File Upload Drop Area */}
-      <div className="upload-dropzone-container">
         <div
           className="upload-dropzone"
           onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={handleDrop}
         >
           <input
             type="file"
@@ -186,138 +188,126 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             accept=".pdf"
             style={{ display: 'none' }}
           />
-          <div className="dropzone-icon-circle">
-            <UploadCloud size={32} color="#a855f7" />
+          <div className="dropzone-icon">
+            <Upload size={18} />
           </div>
-          <h3>Select PDF Resumes for Ingestion</h3>
-          <p className="text-muted">
-            Click to browse or drag and drop multiple PDF files. Maximum size: <strong>10MB</strong> per file.
-          </p>
-          <span className="btn btn-secondary btn-sm" style={{ marginTop: '10px' }}>
-            Choose Files
-          </span>
+          <h3>Drop PDF resumes here, or click to browse</h3>
+          <p>Duplicate applications and unreadable scanned PDFs are reported per file.</p>
         </div>
-      </div>
 
-      {/* Selected Files List */}
-      {selectedFiles.length > 0 && (
-        <div className="selected-files-panel">
-          <div className="selected-files-header">
-            <h4>
-              Selected Resumes ({selectedFiles.length} file{selectedFiles.length > 1 ? 's' : ''})
-            </h4>
-            <button className="btn btn-sm btn-secondary" onClick={handleClearAll} disabled={uploading}>
-              Clear All
-            </button>
-          </div>
+        {/* Selected Files Queue */}
+        {selectedFiles.length > 0 && (
+          <div className="file-list" style={{ marginTop: '4px' }}>
+            <div className="upload-results-header">
+              <span>
+                Queued ({selectedFiles.length} file{selectedFiles.length === 1 ? '' : 's'})
+              </span>
+              <button
+                className="link-btn"
+                onClick={handleClearAll}
+                disabled={uploading}
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                Clear queue
+              </button>
+            </div>
 
-          <div className="file-items-list">
             {selectedFiles.map((file, idx) => {
               const isOversized = file.size > MAX_FILE_SIZE_BYTES;
               const sizeKB = Math.round(file.size / 1024);
-              const sizeFormatted = sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB} KB`;
+              const sizeFormatted =
+                sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB} KB`;
 
               return (
-                <div key={`${file.name}-${idx}`} className={`file-item-card ${isOversized ? 'file-item-error' : ''}`}>
-                  <FileText size={20} color={isOversized ? '#ef4444' : '#a855f7'} />
-                  <div className="file-item-details">
-                    <span className="file-item-name">{file.name}</span>
-                    <span className="file-item-size text-muted">{sizeFormatted}</span>
+                <div
+                  key={`${file.name}-${idx}`}
+                  className={`file-row ${isOversized ? 'file-row-error' : ''}`}
+                >
+                  <div className="file-row-left">
+                    <FileText size={15} className="text-muted" />
+                    <span className="file-row-name">{file.name}</span>
+                    <span className="text-muted tabular">{sizeFormatted}</span>
+                    {isOversized && (
+                      <span className="file-error-tag">Exceeds {MAX_FILE_SIZE_MB} MB</span>
+                    )}
                   </div>
-                  {isOversized && (
-                    <span className="file-error-badge">
-                      <ShieldAlert size={14} /> Exceeds 10MB
-                    </span>
-                  )}
                   <button
-                    className="icon-remove-btn"
+                    className="icon-btn icon-btn-danger"
                     onClick={() => handleRemoveFile(idx)}
                     disabled={uploading}
-                    title="Remove File"
+                    title="Remove file"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               );
             })}
-          </div>
 
-          <div className="upload-actions-bar">
-            <button
-              className="btn btn-primary btn-lg"
-              onClick={handleUpload}
-              disabled={uploading || oversizedFiles.length > 0 || !selectedJob}
-            >
-              {uploading ? (
-                <>
-                  <div className="spinner-sm" />
-                  <span>Parsing and Indexing Resumes...</span>
-                </>
-              ) : (
-                <>
-                  <UploadCloud size={18} />
-                  <span>Upload & Screen {selectedFiles.length} Resume{selectedFiles.length > 1 ? 's' : ''}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Upload Results Summary & Per-file Details */}
-      {uploadResults && (
-        <div className="upload-results-panel">
-          <div className="upload-results-banner">
-            <div>
-              <h3>Processing Completed for Job #{uploadResults.job_id}</h3>
-              <p className="text-muted">
-                Received: <strong>{uploadResults.total_received}</strong> | 
-                Successful: <strong className="text-success">{uploadResults.successful_count}</strong> | 
-                Failed: <strong className="text-danger">{uploadResults.failed_count}</strong>
-              </p>
-            </div>
-            {selectedJob && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px' }}>
               <button
                 className="btn btn-primary"
-                onClick={() => onNavigateToRankings(selectedJob)}
+                onClick={handleUpload}
+                disabled={uploading || oversizedFiles.length > 0 || !selectedJob}
               >
-                <span>View Candidate Rankings</span>
-                <ArrowRight size={16} />
+                {uploading ? (
+                  <>
+                    <div className="spinner-sm" />
+                    <span>Processing {selectedFiles.length} file(s)...</span>
+                  </>
+                ) : (
+                  <span>
+                    Upload &amp; Parse {selectedFiles.length} Resume
+                    {selectedFiles.length === 1 ? '' : 's'}
+                  </span>
+                )}
               </button>
-            )}
+            </div>
           </div>
+        )}
 
-          <div className="results-grid">
-            {uploadResults.results.map((res, index) => (
-              <div
-                key={`${res.filename}-${index}`}
-                className={`result-item-card ${res.status === 'success' ? 'result-success' : 'result-failed'}`}
-              >
-                <div className="result-header">
-                  {res.status === 'success' ? (
-                    <CheckCircle2 size={18} color="#22c55e" />
-                  ) : (
-                    <XCircle size={18} color="#ef4444" />
-                  )}
-                  <strong className="result-filename">{res.filename}</strong>
-                  <span className={`result-status-badge ${res.status}`}>
-                    {res.status.toUpperCase()}
+        {/* Per-File Batch Results */}
+        {uploadResults && (
+          <div className="file-list" style={{ paddingTop: '8px', borderTop: '1px solid var(--line)' }}>
+            <div className="upload-results-header">
+              <span>
+                Batch Result · {uploadResults.successful_count} parsed,{' '}
+                {uploadResults.failed_count} rejected
+              </span>
+              {selectedJob && uploadResults.successful_count > 0 && (
+                <button
+                  className="link-btn"
+                  onClick={() => onNavigateToRankings(selectedJob)}
+                >
+                  Open Candidate Pipeline &rarr;
+                </button>
+              )}
+            </div>
+
+            {uploadResults.results.map((item, idx) => {
+              const ok = item.status === 'success';
+              return (
+                <div key={`${item.filename}-${idx}`} className="file-row">
+                  <div className="file-row-left">
+                    <span className={`result-dot ${ok ? 'ok' : 'fail'}`} />
+                    <span className="file-row-name">{item.filename}</span>
+                    <span className="text-muted">
+                      {ok
+                        ? `${item.candidate_name || 'Candidate'} · ${item.text_length ?? 0} chars extracted`
+                        : item.message}
+                    </span>
+                  </div>
+                  <span
+                    className={ok ? 'text-success' : 'text-danger'}
+                    style={{ fontWeight: 500, flexShrink: 0 }}
+                  >
+                    {ok ? 'Parsed' : 'Rejected'}
                   </span>
                 </div>
-
-                <p className="result-msg">{res.message}</p>
-
-                {res.candidate_name && (
-                  <div className="result-candidate-info">
-                    <span>Identified Candidate: <strong>{res.candidate_name}</strong></span>
-                    {res.candidate_email && <span className="text-muted">({res.candidate_email})</span>}
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

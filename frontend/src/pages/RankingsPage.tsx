@@ -1,20 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   Users,
-  Briefcase,
-  Filter,
   RefreshCw,
-  Eye,
-  CheckCircle2,
-  XCircle,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  SlidersHorizontal,
+  Plus,
 } from 'lucide-react';
 import { getJobs, getRankedCandidates, recalculateJobScores } from '../api/client';
-import { Job, CandidateRankingItem, JobCandidateRankingResponse } from '../types';
+import { Job, JobCandidateRankingResponse } from '../types';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { CandidateDetailModal } from '../components/CandidateDetailModal';
 
@@ -23,6 +17,13 @@ interface RankingsPageProps {
   onSelectJob: (job: Job) => void;
   onNavigateToUpload: (job: Job) => void;
 }
+
+const formatStatusLabel = (status: string) =>
+  status
+    .toLowerCase()
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 
 export const RankingsPage: React.FC<RankingsPageProps> = ({
   selectedJob,
@@ -36,16 +37,12 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
   const [recalculating, setRecalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter & Pagination States
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [minScore, setMinScore] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-
-  // Modal State
   const [activeApplicationId, setActiveApplicationId] = useState<number | null>(null);
 
-  // Fetch available jobs on mount
   useEffect(() => {
     const fetchJobs = async () => {
       setLoadingJobs(true);
@@ -55,8 +52,8 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
         if (!selectedJob && data.length > 0) {
           onSelectJob(data[0]);
         }
-      } catch (err: any) {
-        setError('Failed to load jobs list.');
+      } catch {
+        setError('Failed to load open roles.');
       } finally {
         setLoadingJobs(false);
       }
@@ -65,7 +62,6 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
     fetchJobs();
   }, []);
 
-  // Fetch rankings when selected job, pagination, or filters change
   const fetchRankings = async (targetPage = page) => {
     if (!selectedJob) return;
 
@@ -73,7 +69,7 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
     setError(null);
 
     try {
-      const params: any = {
+      const params: Record<string, any> = {
         page: targetPage,
         page_size: pageSize,
       };
@@ -87,7 +83,9 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
       const data = await getRankedCandidates(selectedJob.id, params);
       setRankingData(data);
     } catch (err: any) {
-      setError(err.response?.data?.detail || err.message || 'Failed to fetch candidate rankings.');
+      setError(
+        err.response?.data?.detail || err.message || 'Failed to fetch candidate pipeline.'
+      );
     } finally {
       setLoading(false);
     }
@@ -124,31 +122,28 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
   return (
     <div className="page-container">
-      {/* Header */}
       <div className="page-header-row">
         <div>
-          <h2 className="page-title">Candidate Rankings & Explainability</h2>
-          <p className="page-subtitle">
-            AI-powered leaderboard combining skill coverage (60%) and dense semantic similarity (40%).
-          </p>
+          <div className="page-eyebrow">Candidate Pipeline</div>
+          <h1 className="page-title">{selectedJob ? selectedJob.title : 'Select a Role'}</h1>
         </div>
 
         {selectedJob && (
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="header-actions">
             <button
               className="btn btn-secondary"
-              onClick={handleRecalculate}
-              disabled={recalculating || loading}
-              title="Re-run matching engine across all candidates for this job"
+              onClick={() => onNavigateToUpload(selectedJob)}
             >
-              <RefreshCw size={16} className={recalculating ? 'animate-spin' : ''} />
-              <span>{recalculating ? 'Recalculating...' : 'Recalculate Scores'}</span>
+              <Plus size={14} />
+              <span>Upload Resumes</span>
             </button>
             <button
               className="btn btn-primary"
-              onClick={() => onNavigateToUpload(selectedJob)}
+              onClick={handleRecalculate}
+              disabled={recalculating || loading}
             >
-              <span>Upload More Resumes</span>
+              <RefreshCw size={14} className={recalculating ? 'animate-spin' : ''} />
+              <span>{recalculating ? 'Recalculating...' : 'Recalculate Scores'}</span>
             </button>
           </div>
         )}
@@ -156,97 +151,95 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
       {error && (
         <div className="alert alert-error">
-          <AlertCircle size={18} />
+          <AlertCircle size={16} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Job selector & Filter Card */}
-      <div className="filter-card">
+      {/* Filter Toolbar */}
+      <div className="filter-toolbar">
         <div className="filter-row">
-          {/* Job dropdown */}
-          <div className="filter-control-group">
-            <label>
-              <Briefcase size={15} /> Select Job:
+          <div className="filter-controls">
+            <label className="filter-group">
+              Role
+              {loadingJobs ? (
+                <span>Loading...</span>
+              ) : (
+                <select
+                  className="styled-select"
+                  value={selectedJob?.id || ''}
+                  onChange={(e) => {
+                    const j = jobs.find((item) => item.id === Number(e.target.value));
+                    if (j) onSelectJob(j);
+                  }}
+                >
+                  {jobs.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.title}
+                    </option>
+                  ))}
+                </select>
+              )}
             </label>
-            {loadingJobs ? (
-              <span>Loading jobs...</span>
-            ) : (
+
+            <label className="filter-group">
+              Stage
               <select
                 className="styled-select"
-                value={selectedJob?.id || ''}
-                onChange={(e) => {
-                  const j = jobs.find((item) => item.id === Number(e.target.value));
-                  if (j) onSelectJob(j);
-                }}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
               >
-                {jobs.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.title} (#{j.id})
-                  </option>
-                ))}
+                <option value="ALL">All stages</option>
+                <option value="SHORTLISTED">Shortlisted</option>
+                <option value="UNDER_REVIEW">Under Review</option>
+                <option value="SCREENED">Screened</option>
+                <option value="APPLIED">Applied</option>
+                <option value="REJECTED">Rejected</option>
               </select>
-            )}
-          </div>
-
-          {/* Review status filter */}
-          <div className="filter-control-group">
-            <label>
-              <Filter size={15} /> Review Status:
             </label>
-            <select
-              className="styled-select"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="APPLIED">Applied (Unscreened)</option>
-              <option value="SCREENED">Screened</option>
-              <option value="UNDER_REVIEW">Under Review</option>
-              <option value="SHORTLISTED">Shortlisted</option>
-              <option value="REJECTED">Rejected</option>
-            </select>
-          </div>
 
-          {/* Min Score filter */}
-          <div className="filter-control-group">
-            <label>
-              <SlidersHorizontal size={15} /> Min Match Score: <strong>{minScore}%</strong>
+            <label className="filter-group">
+              Min Match:{' '}
+              <strong className="tabular" style={{ color: 'var(--ink)', width: '32px' }}>
+                {minScore}%
+              </strong>
+              <input
+                type="range"
+                min="0"
+                max="95"
+                step="5"
+                value={minScore}
+                onChange={(e) => setMinScore(Number(e.target.value))}
+                className="styled-slider"
+                style={{ width: '110px' }}
+              />
             </label>
-            <input
-              type="range"
-              min="0"
-              max="95"
-              step="5"
-              value={minScore}
-              onChange={(e) => setMinScore(Number(e.target.value))}
-              className="styled-slider"
-            />
+
+            <label className="filter-group">
+              Rows
+              <select
+                className="styled-select"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
           </div>
 
-          {/* Per Page */}
-          <div className="filter-control-group">
-            <label>Per Page:</label>
-            <select
-              className="styled-select"
-              style={{ width: '80px' }}
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </select>
-          </div>
+          <span className="text-muted tabular" style={{ fontSize: '12px' }}>
+            {rankingData ? `${rankingData.total} candidate${rankingData.total === 1 ? '' : 's'}` : ''}
+          </span>
         </div>
 
-        {/* Required skills preview for selected job */}
-        {selectedJob && (
-          <div className="job-req-skills-strip">
-            <span className="text-muted" style={{ fontSize: '12px' }}>Required Skills for Role:</span>
+        {selectedJob && selectedJob.required_skills.length > 0 && (
+          <div className="req-skills-bar">
+            <span>Required:</span>
             {selectedJob.required_skills.map((s) => (
-              <span key={s} className="skill-tag" style={{ fontSize: '11px', padding: '2px 8px' }}>
+              <span key={s} className="skill-tag">
                 {s}
               </span>
             ))}
@@ -254,164 +247,120 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
         )}
       </div>
 
-      {/* Main Table / State */}
+      {/* Table / Empty / Loading */}
       {loading ? (
         <div className="loading-state">
           <div className="spinner" />
-          <p>Retrieving and sorting candidates...</p>
+          <p>Loading candidate pipeline...</p>
         </div>
       ) : !selectedJob ? (
         <div className="empty-state">
-          <p>Select a job from above to inspect candidate rankings.</p>
+          <p>Select a role above to view its candidate pipeline.</p>
         </div>
       ) : rankingData?.items.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon-wrap">
-            <Users size={36} color="#a855f7" />
+            <Users size={20} />
           </div>
-          <h3>No Candidates Found</h3>
+          <h3>No candidates found</h3>
           <p>
             {minScore > 0 || statusFilter !== 'ALL'
-              ? 'No candidates matched the current score or status filter. Try lowering the threshold.'
-              : 'No candidates have applied to this job posting yet.'}
+              ? 'No candidates match the current stage or minimum score filter.'
+              : 'Upload PDF resumes to start screening candidates for this role.'}
           </p>
           <button
             className="btn btn-primary"
             onClick={() => onNavigateToUpload(selectedJob)}
           >
-            Upload Resumes for this Job
+            Upload Resumes
           </button>
         </div>
       ) : (
-        /* Rankings Table */
         <div className="table-wrapper">
-          <table className="rankings-table">
+          <table className="pipeline-table">
             <thead>
               <tr>
-                <th style={{ width: '60px' }}>Rank</th>
-                <th>Candidate Details</th>
-                <th style={{ width: '130px' }}>Final Score</th>
-                <th style={{ width: '110px' }}>Skill Match</th>
-                <th style={{ width: '110px' }}>Semantic</th>
+                <th>Candidate</th>
+                <th style={{ width: '165px' }}>Match Score</th>
+                <th>Skill / Semantic</th>
                 <th>Matched Skills</th>
-                <th>Missing Skills</th>
-                <th style={{ width: '130px' }}>Review Status</th>
-                <th style={{ width: '110px', textAlign: 'center' }}>Action</th>
+                <th>Stage</th>
+                <th style={{ textAlign: 'right' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {rankingData?.items.map((cand) => (
-                <tr key={cand.application_id} className="candidate-row">
-                  {/* Rank */}
+                <tr
+                  key={cand.application_id}
+                  className="pipeline-row"
+                  onClick={() => setActiveApplicationId(cand.application_id)}
+                >
                   <td>
-                    <span className={`rank-badge ${cand.rank === 1 ? 'rank-gold' : cand.rank === 2 ? 'rank-silver' : cand.rank === 3 ? 'rank-bronze' : ''}`}>
-                      #{cand.rank}
-                    </span>
-                  </td>
-
-                  {/* Candidate Name & Email */}
-                  <td>
-                    <div className="candidate-name-cell">
-                      <strong className="cand-name">
-                        {cand.candidate_name || `Candidate #${cand.candidate_id}`}
-                      </strong>
-                      <span className="cand-email text-muted">
-                        {cand.candidate_email || 'No email provided'}
-                      </span>
+                    <div className="cand-name">
+                      {cand.candidate_name || `Candidate #${cand.candidate_id}`}
+                    </div>
+                    <div className="cand-email">
+                      {cand.candidate_email || 'No email extracted'}
                     </div>
                   </td>
 
-                  {/* Final Score */}
                   <td>
-                    <ScoreBadge score={cand.final_score} size="md" />
+                    <ScoreBadge score={cand.final_score} showBar />
                   </td>
 
-                  {/* Skill Score */}
                   <td>
-                    <span className="sub-score-text">{cand.skill_score}%</span>
+                    <span className="sub-scores tabular">
+                      {Math.round(cand.skill_score)}% skill · {Math.round(cand.semantic_score)}% sem
+                    </span>
                   </td>
 
-                  {/* Semantic Score */}
                   <td>
-                    <span className="sub-score-text">{cand.semantic_score}%</span>
-                  </td>
-
-                  {/* Matched Skills */}
-                  <td>
-                    <div className="tag-cloud-sm">
+                    <div className="tag-cloud">
                       {cand.matched_skills.slice(0, 3).map((s) => (
-                        <span key={s} className="skill-tag skill-matched-sm">
-                          ✓ {s}
+                        <span key={s} className="skill-tag">
+                          {s}
                         </span>
                       ))}
                       {cand.matched_skills.length > 3 && (
-                        <span className="skill-tag skill-more-sm">
+                        <span className="skill-tag skill-more">
                           +{cand.matched_skills.length - 3}
                         </span>
                       )}
                       {cand.matched_skills.length === 0 && (
-                        <span className="text-muted" style={{ fontSize: '12px' }}>None</span>
+                        <span className="text-muted" style={{ fontSize: '12px' }}>
+                          None
+                        </span>
                       )}
                     </div>
                   </td>
 
-                  {/* Missing Skills */}
-                  <td>
-                    <div className="tag-cloud-sm">
-                      {cand.missing_skills.slice(0, 2).map((s) => (
-                        <span key={s} className="skill-tag skill-missing-sm">
-                          ✕ {s}
-                        </span>
-                      ))}
-                      {cand.missing_skills.length > 2 && (
-                        <span className="skill-tag skill-more-sm">
-                          +{cand.missing_skills.length - 2}
-                        </span>
-                      )}
-                      {cand.missing_skills.length === 0 && (
-                        <span className="text-success" style={{ fontSize: '12px' }}>None</span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Review Status */}
                   <td>
                     <span className={`status-pill status-${cand.status.toLowerCase()}`}>
-                      {cand.status}
+                      {formatStatusLabel(cand.status)}
                     </span>
                   </td>
 
-                  {/* Actions */}
-                  <td style={{ textAlign: 'center' }}>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => setActiveApplicationId(cand.application_id)}
-                      title="Inspect Candidate Details & Update Status"
-                    >
-                      <Eye size={14} />
-                      <span>Review</span>
-                    </button>
+                  <td style={{ textAlign: 'right' }}>
+                    <span className="review-link">Review &rarr;</span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          {/* Pagination Bar */}
           {rankingData && rankingData.total_pages > 1 && (
             <div className="pagination-bar">
-              <span className="pagination-info">
-                Showing page <strong>{rankingData.page}</strong> of{' '}
-                <strong>{rankingData.total_pages}</strong> ({rankingData.total} candidates total)
+              <span className="tabular">
+                Page <strong>{rankingData.page}</strong> of{' '}
+                <strong>{rankingData.total_pages}</strong> ({rankingData.total} total)
               </span>
-
               <div className="pagination-buttons">
                 <button
                   className="btn btn-sm btn-secondary"
                   onClick={() => handlePageChange(rankingData.page - 1)}
                   disabled={rankingData.page <= 1}
                 >
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={14} />
                   <span>Previous</span>
                 </button>
                 <button
@@ -420,7 +369,7 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
                   disabled={rankingData.page >= rankingData.total_pages}
                 >
                   <span>Next</span>
-                  <ChevronRight size={16} />
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>
@@ -428,7 +377,6 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
         </div>
       )}
 
-      {/* Candidate Detail Modal */}
       <CandidateDetailModal
         applicationId={activeApplicationId}
         onClose={() => setActiveApplicationId(null)}
